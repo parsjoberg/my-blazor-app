@@ -1,0 +1,113 @@
+@page "/books"
+@rendermode InteractiveServer
+@using MyBlazorApp.Models
+@using MyBlazorApp.Services
+@inject BookService BookService
+
+<PageTitle>Böcker</PageTitle>
+
+<h1>Böcker</h1>
+
+@if (showForm)
+{
+    <div class="card mb-4">
+        <div class="card-header">@(editBook.Id == 0 ? "Lägg till bok" : "Redigera bok")</div>
+        <div class="card-body">
+            <EditForm Model="editBook" OnValidSubmit="SaveBook">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="mb-3">
+                    <label class="form-label">Titel</label>
+                    <InputText class="form-control" @bind-Value="editBook.Title" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Författare</label>
+                    <InputText class="form-control" @bind-Value="editBook.Author" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">År</label>
+                    <InputNumber class="form-control" @bind-Value="editBook.Year" />
+                </div>
+                <button type="submit" class="btn btn-primary me-2">Spara</button>
+                <button type="button" class="btn btn-secondary" @onclick="CancelEdit">Avbryt</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<button class="btn btn-success mb-3" @onclick="ShowAddForm">+ Lägg till bok</button>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Titel</th>
+            <th>Författare</th>
+            <th>År</th>
+            <th>Åtgärder</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var book in books)
+        {
+            <tr>
+                <td>@book.Title</td>
+                <td>@book.Author</td>
+                <td>@book.Year</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => ShowEditForm(book)">Redigera</button>
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteBook(book.Id)">Ta bort</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Book> books = new();
+    private Book editBook = new();
+    private bool showForm = false;
+
+    protected override void OnInitialized()
+    {
+        LoadBooks();
+    }
+
+    private void LoadBooks()
+    {
+        books = BookService.GetAll();
+    }
+
+    private void ShowAddForm()
+    {
+        editBook = new Book();
+        showForm = true;
+    }
+
+    private void ShowEditForm(Book book)
+    {
+        editBook = new Book { Id = book.Id, Title = book.Title, Author = book.Author, Year = book.Year };
+        showForm = true;
+    }
+
+    private void SaveBook()
+    {
+        if (editBook.Id == 0)
+            BookService.Add(editBook);
+        else
+            BookService.Update(editBook);
+
+        showForm = false;
+        LoadBooks();
+    }
+
+    private void DeleteBook(int id)
+    {
+        BookService.Delete(id);
+        LoadBooks();
+    }
+
+    private void CancelEdit()
+    {
+        showForm = false;
+    }
+}
